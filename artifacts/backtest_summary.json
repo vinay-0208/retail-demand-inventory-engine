@@ -1,0 +1,51 @@
+{
+  "status": "completed",
+  "generated_at_utc": "2026-12-03T09:19:27.771397+00:00",
+  "window_start": "2017-06-17",
+  "window_end": "2017-08-15",
+  "simulation_days": 60,
+  "simulated_pairs": 2659,
+  "service_level": 0.95,
+  "static_cover_days": 14,
+  "perishable_shelf_life_days": 5,
+  "holdout_forecast_accuracy": {
+    "lgbm_wape": 0.410606,
+    "lgbm_mae": 3.754122,
+    "seasonal_naive_wape": 0.503992
+  },
+  "static_baseline": {
+    "achieved_fill_rate_pct": 89.95,
+    "stockout_days": 8294,
+    "stockout_units": 138081.95,
+    "spoiled_units": 1096464.5,
+    "avg_on_hand_value_usd": 8141696.0,
+    "holding_cost_usd": 343750.0,
+    "ordering_cost_usd": 537827.44,
+    "stockout_penalty_usd": 1558215.0,
+    "spoilage_cost_usd": 35173236.0,
+    "total_cost_usd": 37613028.0
+  },
+  "ml_or_policy": {
+    "achieved_fill_rate_pct": 94.55,
+    "stockout_days": 4972,
+    "stockout_units": 74958.3,
+    "spoiled_units": 143608.73,
+    "avg_on_hand_value_usd": 5915663.0,
+    "holding_cost_usd": 216278.56,
+    "ordering_cost_usd": 455815.5,
+    "stockout_penalty_usd": 790649.5,
+    "spoilage_cost_usd": 3869483.5,
+    "total_cost_usd": 5332227.0
+  },
+  "financial_impact": {
+    "stockout_days_prevented": 3322,
+    "stockout_day_reduction_pct": 40.05,
+    "working_capital_freed_usd": 2226033.0,
+    "avoided_lost_margin_usd": 767565.62,
+    "avoided_spoilage_usd": 31303748.0,
+    "net_working_capital_saved_usd": 2993598.5,
+    "total_cost_saved_usd": 32280801.0,
+    "total_cost_reduction_pct": 85.82
+  },
+  "peak_ram_mb": 542.54
+}
