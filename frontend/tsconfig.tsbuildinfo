@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/components/backtestandshappanel.tsx","./src/components/controlsidebar.tsx","./src/components/costtradeoffchart.tsx","./src/components/forecastthresholdchart.tsx","./src/types/inventory.ts"],"version":"5.9.3"}

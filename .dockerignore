@@ -2,12 +2,14 @@
 .venv/
 venv/
 .env
+frontend/.env
+frontend/node_modules/
+frontend/dist/
 data/raw/
 data/checkpoints/
 models/
 docs/
 tests/
-frontend/
 __pycache__/
 *.py[cod]
 .pytest_cache/
