@@ -1,0 +1,40 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# libgomp1 is required by LightGBM native runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir \
+        "fastapi>=0.115.0" \
+        "uvicorn[standard]>=0.32.0" \
+        "pydantic>=2.10.0" \
+        "slowapi>=0.1.9" \
+        "psycopg2-binary>=2.9.10" \
+        "python-dotenv>=1.0.1" \
+        "lightgbm>=4.5.0" \
+        "numpy>=2.0.0" \
+        "pandas>=2.2.0" \
+        "pyarrow>=18.0.0" \
+        "scipy>=1.14.0"
+
+COPY api/ /app/api/
+COPY src/__init__.py src/optimizer.py /app/src/
+COPY artifacts/ /app/artifacts/
+
+RUN useradd --create-home --shell /bin/bash appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=5s --timeout=5s --start-period=15s --retries=10 \
+    CMD python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200"
+
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

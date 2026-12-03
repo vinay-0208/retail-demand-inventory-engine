@@ -21,6 +21,32 @@ services:
       retries: 10
       start_period: 5s
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: retail_demand_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_URI: postgresql://${POSTGRES_USER:-retail_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/${POSTGRES_DB:-retail_demand}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      FORECAST_HORIZON: ${FORECAST_HORIZON:-7}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/checkpoints:/app/data/checkpoints:ro
+    networks:
+      - retail_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
 networks:
   retail_net:
     driver: bridge
