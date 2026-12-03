@@ -1,0 +1,37 @@
+# Environment secrets (NEVER commit .env)
+.env
+.env.*
+!.env.example
+
+# Raw datasets & pipeline checkpoints
+data/raw/
+data/checkpoints/
+
+# Serialized model artifacts
+models/*.pkl
+models/*.joblib
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Frontend dependencies & build outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
