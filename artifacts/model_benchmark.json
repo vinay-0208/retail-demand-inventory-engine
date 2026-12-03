@@ -1,0 +1,421 @@
+{
+  "status": "completed",
+  "generated_at_utc": "2026-12-03T09:06:18.866940+00:00",
+  "train_max_date": "2017-06-16",
+  "holdout_start_date": "2017-06-17",
+  "holdout_end_date": "2017-08-15",
+  "holdout_unseen_rows": 159540,
+  "purge_gap_days": 7,
+  "model_features": [
+    "store_id",
+    "cluster",
+    "family_encoded",
+    "perishable",
+    "on_promotion",
+    "day_of_week",
+    "is_weekend",
+    "is_payday_window",
+    "is_holiday",
+    "oil_price_lag_7",
+    "lag_7",
+    "lag_14",
+    "lag_21",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "rolling_std_14",
+    "rolling_max_14",
+    "rolling_mean_30",
+    "rolling_max_30"
+  ],
+  "categorical_features": [
+    "store_id",
+    "cluster",
+    "family_encoded",
+    "day_of_week"
+  ],
+  "final_num_boost_round": 331,
+  "residual_stats_pairs": 2659,
+  "wape_reduction_vs_seasonal_naive_pct": 21.47,
+  "wape_reduction_vs_moving_avg_14_pct": 15.18,
+  "summary_by_model": {
+    "seasonal_naive": {
+      "mean_wape": 0.530484,
+      "mean_mae": 5.128022,
+      "by_velocity_tier": {
+        "Fast": {
+          "mean_wape": 0.467273,
+          "mean_mae": 10.489893
+        },
+        "Medium": {
+          "mean_wape": 0.697179,
+          "mean_mae": 3.369318
+        },
+        "Slow": {
+          "mean_wape": 0.890535,
+          "mean_mae": 1.517367
+        }
+      }
+    },
+    "moving_avg_14": {
+      "mean_wape": 0.491111,
+      "mean_mae": 4.74743,
+      "by_velocity_tier": {
+        "Fast": {
+          "mean_wape": 0.445626,
+          "mean_mae": 10.004091
+        },
+        "Medium": {
+          "mean_wape": 0.607219,
+          "mean_mae": 2.934565
+        },
+        "Slow": {
+          "mean_wape": 0.760704,
+          "mean_mae": 1.296429
+        }
+      }
+    },
+    "holt_winters": {
+      "mean_wape": 0.470161,
+      "mean_mae": 4.544853,
+      "by_velocity_tier": {
+        "Fast": {
+          "mean_wape": 0.418493,
+          "mean_mae": 9.394594
+        },
+        "Medium": {
+          "mean_wape": 0.607679,
+          "mean_mae": 2.936787
+        },
+        "Slow": {
+          "mean_wape": 0.760704,
+          "mean_mae": 1.296429
+        }
+      }
+    },
+    "lightgbm_tweedie": {
+      "mean_wape": 0.416571,
+      "mean_mae": 4.026984,
+      "by_velocity_tier": {
+        "Fast": {
+          "mean_wape": 0.362926,
+          "mean_mae": 8.147531
+        },
+        "Medium": {
+          "mean_wape": 0.554447,
+          "mean_mae": 2.679531
+        },
+        "Slow": {
+          "mean_wape": 0.732894,
+          "mean_mae": 1.248148
+        }
+      }
+    }
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "train_end": "2017-03-11",
+      "purge_gap_days": 7,
+      "test_start": "2017-03-19",
+      "test_end": "2017-04-17",
+      "train_rows": 1510312,
+      "test_rows": 79770,
+      "holt_winters_fitted_series": 264,
+      "lgbm_best_iteration": 134,
+      "metrics": {
+        "seasonal_naive": {
+          "Overall": {
+            "wape": 0.544565,
+            "mae": 5.390283,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.486034,
+            "mae": 11.232552,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.713245,
+            "mae": 3.432882,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.853778,
+            "mae": 1.496635,
+            "rows": 26550
+          }
+        },
+        "moving_avg_14": {
+          "Overall": {
+            "wape": 0.502664,
+            "mae": 4.975537,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.460651,
+            "mae": 10.645932,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.620603,
+            "mae": 2.986991,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.733256,
+            "mae": 1.285367,
+            "rows": 26550
+          }
+        },
+        "holt_winters": {
+          "Overall": {
+            "wape": 0.48188,
+            "mae": 4.769803,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.433948,
+            "mae": 10.028797,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.620686,
+            "mae": 2.98739,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.733256,
+            "mae": 1.285367,
+            "rows": 26550
+          }
+        },
+        "lightgbm_tweedie": {
+          "Overall": {
+            "wape": 0.427702,
+            "mae": 4.233538,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.376539,
+            "mae": 8.702052,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.566129,
+            "mae": 2.724807,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.722816,
+            "mae": 1.267065,
+            "rows": 26550
+          }
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "train_end": "2017-04-10",
+      "purge_gap_days": 7,
+      "test_start": "2017-04-18",
+      "test_end": "2017-05-17",
+      "train_rows": 1590082,
+      "test_rows": 79770,
+      "holt_winters_fitted_series": 264,
+      "lgbm_best_iteration": 701,
+      "metrics": {
+        "seasonal_naive": {
+          "Overall": {
+            "wape": 0.532903,
+            "mae": 5.065541,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.46654,
+            "mae": 10.216818,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.692744,
+            "mae": 3.356307,
+            "rows": 26580
+          },
+          "Slow": {
+            "wape": 0.91985,
+            "mae": 1.617682,
+            "rows": 26580
+          }
+        },
+        "moving_avg_14": {
+          "Overall": {
+            "wape": 0.487394,
+            "mae": 4.632951,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.438097,
+            "mae": 9.593938,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.601626,
+            "mae": 2.914844,
+            "rows": 26580
+          },
+          "Slow": {
+            "wape": 0.787242,
+            "mae": 1.384473,
+            "rows": 26580
+          }
+        },
+        "holt_winters": {
+          "Overall": {
+            "wape": 0.470901,
+            "mae": 4.476176,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.416661,
+            "mae": 9.124493,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.601517,
+            "mae": 2.914315,
+            "rows": 26580
+          },
+          "Slow": {
+            "wape": 0.787242,
+            "mae": 1.384473,
+            "rows": 26580
+          }
+        },
+        "lightgbm_tweedie": {
+          "Overall": {
+            "wape": 0.414384,
+            "mae": 3.93895,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.359325,
+            "mae": 7.868891,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.550483,
+            "mae": 2.667058,
+            "rows": 26580
+          },
+          "Slow": {
+            "wape": 0.725827,
+            "mae": 1.276466,
+            "rows": 26580
+          }
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "train_end": "2017-05-10",
+      "purge_gap_days": 7,
+      "test_start": "2017-05-18",
+      "test_end": "2017-06-16",
+      "train_rows": 1669852,
+      "test_rows": 79770,
+      "holt_winters_fitted_series": 264,
+      "lgbm_best_iteration": 331,
+      "metrics": {
+        "seasonal_naive": {
+          "Overall": {
+            "wape": 0.513985,
+            "mae": 4.928243,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.449246,
+            "mae": 10.02031,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.685548,
+            "mae": 3.318765,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.897978,
+            "mae": 1.437785,
+            "rows": 26550
+          }
+        },
+        "moving_avg_14": {
+          "Overall": {
+            "wape": 0.483276,
+            "mae": 4.633802,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.438131,
+            "mae": 9.772402,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.599429,
+            "mae": 2.90186,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.761613,
+            "mae": 1.219446,
+            "rows": 26550
+          }
+        },
+        "holt_winters": {
+          "Overall": {
+            "wape": 0.457701,
+            "mae": 4.38858,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.404869,
+            "mae": 9.030492,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.600833,
+            "mae": 2.908656,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.761613,
+            "mae": 1.219446,
+            "rows": 26550
+          }
+        },
+        "lightgbm_tweedie": {
+          "Overall": {
+            "wape": 0.407628,
+            "mae": 3.908465,
+            "rows": 79770
+          },
+          "Fast": {
+            "wape": 0.352914,
+            "mae": 7.87165,
+            "rows": 26610
+          },
+          "Medium": {
+            "wape": 0.546728,
+            "mae": 2.646729,
+            "rows": 26610
+          },
+          "Slow": {
+            "wape": 0.750038,
+            "mae": 1.200912,
+            "rows": 26550
+          }
+        }
+      }
+    }
+  ],
+  "peak_ram_mb": 820.83
+}

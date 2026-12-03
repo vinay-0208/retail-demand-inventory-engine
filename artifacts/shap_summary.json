@@ -1,0 +1,127 @@
+{
+  "generated_at_utc": "2026-12-03T09:06:18.790070+00:00",
+  "sample_rows": 4995,
+  "explainer": "shap.TreeExplainer",
+  "features": [
+    {
+      "feature": "rolling_mean_7",
+      "mean_abs_shap": 0.541076,
+      "importance_share_pct": 31.17,
+      "rank": 1
+    },
+    {
+      "feature": "rolling_mean_14",
+      "mean_abs_shap": 0.279348,
+      "importance_share_pct": 16.09,
+      "rank": 2
+    },
+    {
+      "feature": "rolling_max_30",
+      "mean_abs_shap": 0.138148,
+      "importance_share_pct": 7.96,
+      "rank": 3
+    },
+    {
+      "feature": "rolling_mean_30",
+      "mean_abs_shap": 0.118422,
+      "importance_share_pct": 6.82,
+      "rank": 4
+    },
+    {
+      "feature": "lag_7",
+      "mean_abs_shap": 0.106786,
+      "importance_share_pct": 6.15,
+      "rank": 5
+    },
+    {
+      "feature": "family_encoded",
+      "mean_abs_shap": 0.081199,
+      "importance_share_pct": 4.68,
+      "rank": 6
+    },
+    {
+      "feature": "on_promotion",
+      "mean_abs_shap": 0.075208,
+      "importance_share_pct": 4.33,
+      "rank": 7
+    },
+    {
+      "feature": "is_weekend",
+      "mean_abs_shap": 0.062405,
+      "importance_share_pct": 3.59,
+      "rank": 8
+    },
+    {
+      "feature": "rolling_std_14",
+      "mean_abs_shap": 0.057109,
+      "importance_share_pct": 3.29,
+      "rank": 9
+    },
+    {
+      "feature": "rolling_max_14",
+      "mean_abs_shap": 0.045058,
+      "importance_share_pct": 2.6,
+      "rank": 10
+    },
+    {
+      "feature": "oil_price_lag_7",
+      "mean_abs_shap": 0.040222,
+      "importance_share_pct": 2.32,
+      "rank": 11
+    },
+    {
+      "feature": "day_of_week",
+      "mean_abs_shap": 0.039882,
+      "importance_share_pct": 2.3,
+      "rank": 12
+    },
+    {
+      "feature": "lag_28",
+      "mean_abs_shap": 0.038187,
+      "importance_share_pct": 2.2,
+      "rank": 13
+    },
+    {
+      "feature": "store_id",
+      "mean_abs_shap": 0.032353,
+      "importance_share_pct": 1.86,
+      "rank": 14
+    },
+    {
+      "feature": "lag_14",
+      "mean_abs_shap": 0.028844,
+      "importance_share_pct": 1.66,
+      "rank": 15
+    },
+    {
+      "feature": "lag_21",
+      "mean_abs_shap": 0.020436,
+      "importance_share_pct": 1.18,
+      "rank": 16
+    },
+    {
+      "feature": "is_holiday",
+      "mean_abs_shap": 0.015401,
+      "importance_share_pct": 0.89,
+      "rank": 17
+    },
+    {
+      "feature": "is_payday_window",
+      "mean_abs_shap": 0.010068,
+      "importance_share_pct": 0.58,
+      "rank": 18
+    },
+    {
+      "feature": "cluster",
+      "mean_abs_shap": 0.004679,
+      "importance_share_pct": 0.27,
+      "rank": 19
+    },
+    {
+      "feature": "perishable",
+      "mean_abs_shap": 0.001143,
+      "importance_share_pct": 0.07,
+      "rank": 20
+    }
+  ]
+}
