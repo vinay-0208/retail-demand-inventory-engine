@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
+from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -86,12 +88,15 @@ def resolve_postgres_uri() -> str:
     return f"postgresql://{user}:{password}@{host}:{port}/{db}"
 
 
-def clamp_single_prediction(raw_val: float, rolling_max_30: float, lag_7: float) -> float:
+def clamp_single_prediction(raw_val: float, rolling_max_30: float) -> float:
     """Clamp a single prediction to [0, 3 * rolling_max_30]."""
     val = 0.0 if (not np.isfinite(raw_val)) else max(0.0, float(raw_val))
     if np.isfinite(rolling_max_30) and rolling_max_30 > 0.0:
         val = min(val, 3.0 * float(rolling_max_30))
     return float(val)
+
+
+MAX_TRAILING_CACHE_SIZE = 5000
 
 
 class InventoryForecastService:
@@ -103,7 +108,9 @@ class InventoryForecastService:
         self.backtest_summary: dict[str, Any] = {}
         self.model_benchmark: dict[str, Any] = {}
         self.shap_summary: dict[str, Any] = {}
-        self.trailing_cache: dict[tuple[int, int], dict[str, Any]] = {}
+        self.trailing_cache: OrderedDict[tuple[int, int], dict[str, Any]] = OrderedDict()
+        self._cache_lock = threading.Lock()
+        self.default_oil_price: float = 47.5
         self.db_pool: ThreadedConnectionPool | None = None
         self.artifacts_loaded: bool = False
 
@@ -120,6 +127,10 @@ class InventoryForecastService:
                 raise FileNotFoundError(f"Required Phase 3/4 artifact not found: {path}")
 
         self.booster = lgb.Booster(model_file=str(MODEL_ARTIFACT_PATH))
+        if self.booster.feature_name() != MODEL_FEATURES:
+            raise RuntimeError(
+                f"Model feature schema mismatch: expected {MODEL_FEATURES}, got {self.booster.feature_name()}"
+            )
 
         res_df = pq.read_table(
             RESIDUAL_STATS_PATH,
@@ -152,7 +163,8 @@ class InventoryForecastService:
         if self.db_pool is not None:
             self.db_pool.closeall()
             self.db_pool = None
-        self.trailing_cache.clear()
+        with self._cache_lock:
+            self.trailing_cache.clear()
 
     def _warm_trailing_cache(self) -> None:
         """Preload the final 45 days per (store_id, sku_id) from features_h7.parquet when mounted."""
@@ -160,7 +172,11 @@ class InventoryForecastService:
             logger.info("features_h7.parquet not mounted; will lazily query PostgreSQL per pair.")
             return
 
-        cutoff = pd.Timestamp("2017-07-02")  # 45 days through 2017-08-15 for 30d history + 30d rollings
+        date_col = pq.read_table(MERGED_FEATURES_PATH, columns=["sale_date"]).to_pandas()
+        max_sale_date = pd.to_datetime(date_col["sale_date"]).max()
+        del date_col
+        cutoff = max_sale_date - pd.Timedelta(days=44)
+
         df = pq.read_table(
             MERGED_FEATURES_PATH,
             columns=TRAILING_COLUMNS,
@@ -169,9 +185,13 @@ class InventoryForecastService:
         df["sale_date"] = pd.to_datetime(df["sale_date"])
         df = df.sort_values(["store_id", "sku_id", "sale_date"])
 
+        if not df.empty and pd.notna(df["oil_price_lag_7"].iloc[-1]):
+            self.default_oil_price = float(df["oil_price_lag_7"].iloc[-1])
+
+        warmed: OrderedDict[tuple[int, int], dict[str, Any]] = OrderedDict()
         for (store_id, sku_id), grp in df.groupby(["store_id", "sku_id"], sort=False):
             dates = grp["sale_date"].dt.strftime("%Y-%m-%d").tolist()
-            self.trailing_cache[(int(store_id), int(sku_id))] = {
+            warmed[(int(store_id), int(sku_id))] = {
                 "dates": dates,
                 "last_date": pd.Timestamp(grp["sale_date"].iloc[-1]),
                 "units_sold": grp["units_sold"].to_numpy(dtype=np.float32),
@@ -183,16 +203,32 @@ class InventoryForecastService:
                 "last_oil_price": float(grp["oil_price_lag_7"].iloc[-1]),
             }
 
+        with self._cache_lock:
+            self.trailing_cache = warmed
+
     @contextmanager
     def _connection(self) -> Iterator[psycopg2.extensions.connection]:
-        """Borrow a pooled PostgreSQL connection and guarantee return on exit."""
+        """Borrow a pooled PostgreSQL connection and guarantee clean return on exit."""
         if self.db_pool is None:
             raise RuntimeError("Database connection pool is not initialized.")
         conn = self.db_pool.getconn()
+        broken = False
         try:
             yield conn
+        except psycopg2.Error:
+            broken = True
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise
         finally:
-            self.db_pool.putconn(conn)
+            if not broken:
+                try:
+                    conn.rollback()
+                except Exception:
+                    broken = True
+            self.db_pool.putconn(conn, close=broken)
 
     def check_health(self) -> dict[str, Any]:
         """Check PostgreSQL connectivity and cached model/artifact availability."""
@@ -344,9 +380,11 @@ class InventoryForecastService:
     ) -> dict[str, Any]:
         """Return cached trailing 45-day window or lazily query indexed daily_sales from PostgreSQL."""
         key = (int(store_id), int(sku_id))
-        cached = self.trailing_cache.get(key)
-        if cached is not None:
-            return cached
+        with self._cache_lock:
+            cached = self.trailing_cache.get(key)
+            if cached is not None:
+                self.trailing_cache.move_to_end(key)
+                return cached
 
         sql = """
             WITH bounds AS (
@@ -373,6 +411,12 @@ class InventoryForecastService:
                 cur.execute(sql, (int(store_id), int(sku_id)))
                 rows = cur.fetchall()
 
+        if not rows or rows[-1][0] is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No historical sales data available for store_id={store_id}, sku_id={sku_id}.",
+            )
+
         dates = [r[0].strftime("%Y-%m-%d") for r in rows]
         units = np.array([float(r[1]) for r in rows], dtype=np.float32)
         promos = np.array([bool(r[2]) for r in rows], dtype=bool)
@@ -386,9 +430,13 @@ class InventoryForecastService:
             "cluster": int(pair_policy["cluster"]),
             "family_encoded": int(res_info.get("family_encoded", 0)),
             "perishable": int(bool(pair_policy["perishable"])),
-            "last_oil_price": 47.5,
+            "last_oil_price": self.default_oil_price,
         }
-        self.trailing_cache[key] = window
+        with self._cache_lock:
+            self.trailing_cache[key] = window
+            self.trailing_cache.move_to_end(key)
+            while len(self.trailing_cache) > MAX_TRAILING_CACHE_SIZE:
+                self.trailing_cache.popitem(last=False)
         return window
 
     def generate_forecast(
@@ -396,12 +444,14 @@ class InventoryForecastService:
         store_id: int,
         sku_id: int,
         horizon_days: int = 7,
+        pair_policy: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Generate multi-day zero-leakage clamped LightGBM forecast and trailing 30d history."""
         if self.booster is None:
             raise RuntimeError("LightGBM model is not loaded.")
 
-        pair_policy = self._fetch_pair_policy(store_id, sku_id)
+        if pair_policy is None:
+            pair_policy = self._fetch_pair_policy(store_id, sku_id)
         window = self._get_or_load_trailing_window(store_id, sku_id, pair_policy)
         res_info = self.residual_lookup.get(
             (int(store_id), int(sku_id)),
@@ -498,8 +548,8 @@ class InventoryForecastService:
 
             X_block = np.asarray(rows_block, dtype=np.float32)
             raw_preds = self.booster.predict(X_block)
-            for pred_raw, (cap_ref, l7_ref), dt_str in zip(raw_preds, block_caps, block_dates):
-                clamped = clamp_single_prediction(float(pred_raw), cap_ref, l7_ref)
+            for pred_raw, (cap_ref, _l7_ref), dt_str in zip(raw_preds, block_caps, block_dates):
+                clamped = clamp_single_prediction(float(pred_raw), cap_ref)
                 demand_series.append(clamped)
                 forecast_points.append({"date": dt_str, "predicted_demand": round(clamped, 3)})
 
@@ -542,7 +592,12 @@ class InventoryForecastService:
 
         # Ensure forecast covers at least max(horizon_days, effective_lead_time) capped at 30
         eval_horizon = min(30, max(int(horizon_days), effective_lead_time))
-        fcst_res = self.generate_forecast(store_id=store_id, sku_id=sku_id, horizon_days=eval_horizon)
+        fcst_res = self.generate_forecast(
+            store_id=store_id,
+            sku_id=sku_id,
+            horizon_days=eval_horizon,
+            pair_policy=pair_policy,
+        )
         fcst_values = [pt["predicted_demand"] for pt in fcst_res["forecast"]]
 
         rec = optimize_reorder(

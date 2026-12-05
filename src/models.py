@@ -204,6 +204,7 @@ def _predict_holt_winters_fold(
             test_key_to_idx[pair] = grp_idx.to_numpy()
 
     fitted_count = 0
+    failed_count = 0
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for pair, idx_arr in test_key_to_idx.items():
@@ -226,8 +227,15 @@ def _predict_holt_winters_fold(
                     fitted_count += 1
             except Exception:
                 # Keep safe MA-14 fallback on numerical non-convergence
+                failed_count += 1
                 continue
 
+    if failed_count > 0:
+        logger.warning(
+            "Holt-Winters fell back to MA-14 on %d/%d candidate series due to non-convergence.",
+            failed_count,
+            len(test_key_to_idx),
+        )
     return preds, fitted_count
 
 

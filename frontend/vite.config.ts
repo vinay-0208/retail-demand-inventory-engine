@@ -8,4 +8,14 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "recharts-vendor": ["recharts"],
+          "query-vendor": ["@tanstack/react-query", "lucide-react"],
+        },
+      },
+    },
+  },
 });

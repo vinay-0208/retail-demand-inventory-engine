@@ -95,7 +95,7 @@ def _safe_extract_zip(zip_path: Path, target_dir: Path) -> None:
     with zipfile.ZipFile(zip_path, "r") as zf:
         for member in zf.infolist():
             member_path = (resolved_target / member.filename).resolve()
-            if not str(member_path).startswith(str(resolved_target)):
+            if not member_path.is_relative_to(resolved_target):
                 raise ValueError(f"Unsafe zip member path detected: {member.filename}")
             zf.extract(member, resolved_target)
 

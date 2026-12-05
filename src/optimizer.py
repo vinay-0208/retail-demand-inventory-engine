@@ -22,6 +22,7 @@ from scipy.stats import norm
 MIN_SERVICE_LEVEL = 0.50
 MAX_SERVICE_LEVEL = 0.999
 DEFAULT_PERISHABLE_SHELF_LIFE_DAYS = 5
+STOCKOUT_GOODWILL_MULTIPLIER = 2.0  # Lost gross margin + service-failure goodwill penalty in policy curve
 COST_CURVE_SERVICE_LEVELS: tuple[float, ...] = (
     0.85,
     0.88,
@@ -209,8 +210,8 @@ def optimize_reorder(
     cycles_per_year = (d_annual / eoq) if eoq > 0.0 else (365.0 / float(lead_time))
     sigma_lt = sigma * math.sqrt(lead_time)
     expected_units_short_per_cycle = sigma_lt * _standard_normal_loss(z)
-    # Stockout penalty reflects lost gross margin plus service-failure goodwill cost (2x margin)
-    stockout_penalty_per_unit = 2.0 * unit_margin
+    # Stockout penalty reflects lost gross margin plus service-failure goodwill cost
+    stockout_penalty_per_unit = STOCKOUT_GOODWILL_MULTIPLIER * unit_margin
     expected_annual_stockout_cost = (
         cycles_per_year * expected_units_short_per_cycle * stockout_penalty_per_unit
     )

@@ -148,9 +148,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 @app.get("/health", response_model=HealthResponse)
-def get_health() -> HealthResponse:
-    """Return database connectivity and cached artifact readiness."""
-    return HealthResponse(**service.check_health())
+def get_health() -> HealthResponse | JSONResponse:
+    """Return database connectivity and cached artifact readiness (HTTP 503 when degraded)."""
+    health = service.check_health()
+    if health["status"] != "ok":
+        return JSONResponse(status_code=503, content=health)
+    return HealthResponse(**health)
 
 
 @app.get("/metadata", response_model=MetadataResponse)

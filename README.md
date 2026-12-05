@@ -68,7 +68,7 @@ React 19 + TypeScript + Recharts SPA (frontend/, port 5173) ── Debounced con
 ## Security & Operational Guardrails
 - **Parameterized SQL Only:** Static AST audit (`tests/test_safety.py`) enforces zero f-string or `.format()` SQL interpolation across `src/` and `api/`.
 - **Database Integrity:** PostgreSQL 16 `CHECK` constraints enforce `unit_cost > 0`, `selling_price >= unit_cost`, `units_sold >= 0`, `supplier_lead_time_days >= 1`, and `ordering_cost > 0`.
-- **ML & OR Circuit Breakers:** Predictions strictly clamped to `0 <= y_hat <= 3 * rolling_max_30`; `service_level` clamped to `[0.50, 0.999]`; perishable EOQ capped at `5 days` of forecast demand; replenishment triggers remain strictly advisory (`order_triggered` requires human approval).
+- **ML & OR Circuit Breakers:** Predictions strictly clamped to `0 <= y_hat <= 3 * rolling_max_30`; `service_level` clamped to `[0.50, 0.999]`; perishable EOQ capped at `5 days` of forecast demand; replenishment triggers remain strictly advisory (`order_triggered` requires human approval). The 60-day replay prices unmet demand at `1.0x` realized gross margin, while the forward-looking policy cost frontier (`POST /optimize-reorder`) includes a `2.0x` margin + goodwill stockout penalty (`STOCKOUT_GOODWILL_MULTIPLIER`).
 - **Hardened API & SPA:** Pydantic v2 (`extra="forbid"`), `slowapi` rate limiting (`60/minute`), explicit `CORSMiddleware` (`localhost:5173` / `127.0.0.1:5173`), sanitized HTTP `500` error envelopes, zero `dangerouslySetInnerHTML`, frontend `.env` isolated to `VITE_API_BASE_URL` only, and CSV export escaping (`=`, `+`, `-`, `@` prefixed with `'`) to block spreadsheet formula injection.
 
 ---

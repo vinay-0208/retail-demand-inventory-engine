@@ -89,7 +89,7 @@ export function CostTradeoffChart({
             Holding vs. Stockout Penalty Cost Frontier
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Annualized cost curve across service levels 85.0%–99.5%
+            Annualized cost curve across service levels 85.0%–99.5% (2× margin goodwill penalty)
           </p>
         </div>
         <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-numeric font-medium text-amber-800">

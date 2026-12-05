@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import ast
+import json
 import math
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -151,9 +154,70 @@ def test_frontend_secret_isolation_xss_prevention_and_csv_sanitization():
         for key in forbidden_secret_keys:
             assert key not in text, f"DB credential reference '{key}' found in {path}"
 
-    # 3. Verify CSV formula-injection sanitizer logic in frontend/src/api/client.ts
-    client_ts = (frontend_dir / "src" / "api" / "client.ts").read_text(encoding="utf-8")
-    assert "sanitizeCsvCell" in client_ts
-    for trigger_char in ('"="', '"+"', '"-"', '"@"'):
-        assert trigger_char in client_ts, f"CSV sanitizer missing formula prefix {trigger_char}"
-    assert "`'${str}`" in client_ts
+    # 3. Behavioral execution of CSV formula-injection sanitizer in frontend/src/api/client.ts
+    client_path = (frontend_dir / "src" / "api" / "client.ts").resolve()
+    node_bin = shutil.which("node")
+    assert node_bin is not None, "node binary required to execute frontend CSV sanitizer tests"
+
+    js_probe = (
+        f"import({json.dumps(client_path.as_uri())}).then(m => {{"
+        "const cases = {"
+        "eq: m.sanitizeCsvCell('=CMD()'),"
+        "plus: m.sanitizeCsvCell('+1+1'),"
+        "minus: m.sanitizeCsvCell('-2+3'),"
+        "at: m.sanitizeCsvCell('@SUM(A1)'),"
+        "ws_eq: m.sanitizeCsvCell(' =1+1'),"
+        "quoted: m.sanitizeCsvCell('safe, \"quoted\"'),"
+        "csv: m.buildSafeCsv(['col', '=hdr'], [['ok', '+bad']])"
+        "};"
+        "console.log(JSON.stringify(cases));"
+        "});"
+    )
+    proc = subprocess.run([node_bin, "-e", js_probe], capture_output=True, text=True, check=True)
+    results = json.loads(proc.stdout.strip())
+    assert results["eq"] == "'=CMD()"
+    assert results["plus"] == "'+1+1"
+    assert results["minus"] == "'-2+3"
+    assert results["at"] == "'@SUM(A1)"
+    assert results["ws_eq"] == "' =1+1"
+    assert results["quoted"] == '"safe, ""quoted"""'
+    assert results["csv"] == "col,'=hdr\r\nok,'+bad"
+
+
+def test_rate_limit_429_enforcement(monkeypatch: pytest.MonkeyPatch):
+    """Verify slowapi enforces rate limits and returns HTTP 429 with RATE_LIMIT_EXCEEDED."""
+    from api.main import limiter
+
+    limiter._storage.reset()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            meta = client.get("/metadata")
+            assert meta.status_code == 200
+            pair = meta.json()["pairs"][0]
+            payload = {"store_id": pair["store_id"], "sku_id": pair["sku_id"], "horizon_days": 7}
+
+            statuses: list[int] = []
+            for _ in range(65):
+                r = client.post("/forecast", json=payload)
+                statuses.append(r.status_code)
+                if r.status_code == 429:
+                    assert r.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+                    break
+            assert 429 in statuses, "Expected slowapi to return HTTP 429 after exceeding 60/minute"
+    finally:
+        limiter._storage.reset()
+
+
+def test_zip_slip_sibling_prefix_blocked(tmp_path: Path):
+    """Verify _safe_extract_zip blocks sibling-directory prefix bypasses like ../raw_evil/pwn.txt."""
+    import zipfile
+    from src.ingestion import _safe_extract_zip
+
+    target_dir = tmp_path / "raw"
+    target_dir.mkdir()
+    zip_path = tmp_path / "evil.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("../raw_evil/pwn.txt", "evil")
+
+    with pytest.raises(ValueError, match="Unsafe zip member path"):
+        _safe_extract_zip(zip_path, target_dir)

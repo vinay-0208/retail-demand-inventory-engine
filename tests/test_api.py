@@ -43,6 +43,24 @@ def test_health_endpoint(client: TestClient):
     assert body["cached_pairs"] > 0
 
 
+def test_health_returns_503_when_degraded(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    """Verify GET /health returns HTTP 503 when database or artifacts are degraded."""
+    monkeypatch.setattr(
+        service,
+        "check_health",
+        lambda: {
+            "status": "degraded",
+            "database_connected": False,
+            "model_loaded": True,
+            "artifacts_loaded": True,
+            "cached_pairs": 0,
+        },
+    )
+    resp = client.get("/health")
+    assert resp.status_code == 503
+    assert resp.json()["status"] == "degraded"
+
+
 def test_metadata_endpoint(client: TestClient):
     """Verify GET /metadata returns 15 active stores and 2,659 real SKU-store policies."""
     resp = client.get("/metadata")
